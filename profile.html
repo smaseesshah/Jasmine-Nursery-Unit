@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Patient Profile - JASMINE NURSERY UNIT</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Ensure Profile page matches the base font-size of other pages */
+    body, .profile-container, .profile-card, .field, .label, .value {
+      font-size: 1rem; /* same as your other pages */
+    }
+    /* Optional: tighten up headings if they’re too large */
+    .profile-container h2 {
+      font-size: 1.5rem;
+    }
+    .profile-card .column .field {
+      margin-bottom: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <table class="header" width="100%">
+    <tr>
+      <td align="left">
+<a href="index.html">
+  <img src="logo.png" alt="Logo" width="110" height="100" style="cursor: pointer;"> 
+</a>
+      </td>
+      <td align="center">
+        <h1>JASMINE NURSERY UNIT</h1>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <div class="profile-container fade-in">
+    <h2 class="text-center mb-1">Patient Profile</h2>
+    
+    <div class="actions text-center">
+      <input type="button" id="btn-edit" class="btn" value="Edit">
+      <input type="button" id="btn-discharge" class="btn" value="Discharge">
+      <input type="button" id="btn-print-treatment" class="btn" value="Print Treatment Slip">
+      <input type="button" id="btn-print-fee" class="btn" value="Print Fee Slip">
+    </div>
+  </div>
+
+    <div class="profile-card">
+      <div id="profile-details" class="profile-grid">
+        <!-- JS will inject left/right info -->
+      </div>
+    </div>
+
+  <!-- Footer -->
+  <table class="footer" width="100%">
+    <tr>
+      <td></td>
+      <td align="center">
+        <p>JASMINE NURSERY UNIT <span id="today-date"></span></p>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <script>
+(function() {
+  function getPatientIdFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('patient_id');
+  }
+
+  function formatDate(date) {
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    return date.toLocaleDateString('en-GB', options);
+  }
+
+  function displayTodayDate() {
+    const todayDateElement = document.getElementById('today-date');
+    const today = new Date();
+    todayDateElement.innerHTML = formatDate(today);
+  }
+
+  function createFieldHTML(label, value) {
+    return `
+      <div class="field">
+        <div class="label">${label}</div>
+        <div class="value">${value || '—'}</div>
+      </div>
+    `;
+  }
+
+  function renderPatientProfile(patientData) {
+    let leftColumnHTML = '';
+    let rightColumnHTML = '';
+
+    leftColumnHTML += createFieldHTML('Patient ID', patientData.id);
+    leftColumnHTML += createFieldHTML('Parent/Guardian', patientData.parent_name);
+    leftColumnHTML += createFieldHTML('Contact Number', patientData.contact_number || 'null');
+    leftColumnHTML += createFieldHTML('Date of Birth', patientData.dob);
+    leftColumnHTML += createFieldHTML('Sex', patientData.sex);
+    leftColumnHTML += createFieldHTML('Weight (kg)', patientData.weight_kg);
+
+    rightColumnHTML += createFieldHTML('Doctor', patientData.dr_name);
+    rightColumnHTML += createFieldHTML('Ward Number', patientData.ward_no);
+    rightColumnHTML += createFieldHTML('Incubator', patientData.incubator_code || 'null');
+    rightColumnHTML += createFieldHTML('Card', patientData.card_code || 'null');
+    rightColumnHTML += createFieldHTML('Warmer', patientData.warmer_code || 'null');
+    rightColumnHTML += createFieldHTML('Admit Date', patientData.admit_date);
+
+    const notesHTML = `
+      <div class="notes-box">
+        <div class="label">Additional Notes</div>
+        <div class="value">${patientData.additional_info || 'None'}</div>
+      </div>
+    `;
+
+    const profileDetailsElement = document.getElementById('profile-details');
+    profileDetailsElement.innerHTML = `
+      <div class="column left">${leftColumnHTML}</div>
+      <div class="column right">${rightColumnHTML}</div>
+      <div class="full-width">${notesHTML}</div>
+    `;
+  }
+
+  function fetchPatientData(patientId) {
+    return fetch(`fetch-patient.php?patient_id=${patientId}`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+      });
+  }
+
+  function setupEditButton(patientId) {
+    const editButton = document.getElementById('btn-edit');
+    if (editButton) {
+      editButton.onclick = function() {
+        window.location = `edit-patient.html?patient_id=${patientId}`;
+      };
+    }
+  }
+
+  function setupDischargeButton(patientId) {
+    const dischargeButton = document.getElementById('btn-discharge');
+    if (dischargeButton) {
+      dischargeButton.onclick = function() {
+        if (!confirm('Are you sure you want to discharge this patient?')) return;
+
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = `fee.php?patient_id=${patientId}`;
+        document.body.appendChild(iframe);
+
+        iframe.onload = function() {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+          setTimeout(function() {
+            window.location = `discharge.php?patient_id=${patientId}`;
+          }, 500);
+        };
+      };
+    }
+  }
+
+  function setupPrintTreatmentButton(patientId) {
+    const printTreatmentButton = document.getElementById('btn-print-treatment');
+    if (printTreatmentButton) {
+      printTreatmentButton.onclick = function() {
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = `patient_slip.php?patient_id=${patientId}`;
+        document.body.appendChild(iframe);
+
+        iframe.onload = function() {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+          setTimeout(function() {
+            document.body.removeChild(iframe);
+          }, 1000);
+        };
+      };
+    }
+  }
+
+  function setupPrintFeeButton(patientId) {
+    const printFeeButton = document.getElementById('btn-print-fee');
+    if (printFeeButton) {
+      printFeeButton.onclick = function() {
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = `fee.php?patient_id=${patientId}`;
+        document.body.appendChild(iframe);
+        iframe.onload = function() {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+          setTimeout(function() {
+            document.body.removeChild(iframe);
+          }, 1000);
+        };
+      };
+    }
+  }
+
+  // Main execution flow
+  displayTodayDate();
+  const patientId = getPatientIdFromUrl();
+
+  if (patientId) {
+    fetchPatientData(patientId)
+      .then(renderPatientProfile)
+      .catch(error => {
+        console.error('Error loading patient profile:', error);
+      });
+
+    setupEditButton(patientId);
+    setupDischargeButton(patientId);
+    setupPrintTreatmentButton(patientId);
+    setupPrintFeeButton(patientId);
+  }
+})();
+  </script>
+</body>
+</html>

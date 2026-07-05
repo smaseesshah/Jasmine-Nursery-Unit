@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>JASMINE NURSERY UNIT - Home</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header -->
+  <table class="header" width="100%">
+    <tr>
+      <td align="left">
+        <a href="index.html">
+  <img src="logo.png" alt="Logo" width="110" height="100" style="cursor: pointer;"> 
+        </a>
+      </td>
+      <td align="center">
+        <h1>JASMINE NURSERY UNIT</h1>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <div class="container fade-in home-page">
+
+    <h2 class="text-center mb-1">Welcome to the Nursery Dashboard</h2>
+
+    <!-- Big Buttons -->
+    <div class="button-grid text-center">
+      <a href="admit-patient.html" class="big-button">Admit Patient</a>
+      <a href="dashboard.html" class="big-button">Patient Dashboard</a>
+      <a href="equipment-overview.html" class="big-button">Equipment Overview</a>
+    </div>
+
+    <!-- Statistics Area -->
+    <div class="stats-box fade-in">
+      <h3>Current Stats</h3>
+      <div id="stats-area">
+        <p>Loading stats...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <table class="footer" width="100%">
+    <tr>
+      <td></td>
+      <td align="center">
+        <p>JASMINE NURSERY UNIT <span id="today-date"></span></p>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <script>
+  // Set today's date
+  (function(){
+    var d = new Date();
+    document.getElementById('today-date').innerHTML =
+      d.toLocaleDateString('en-GB', d);
+  })();
+
+  // Load stats via PHP
+(function() {
+  fetch('fetch-stats.php')
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return response.json(); // Parse the JSON response
+    })
+    .then(s => {
+      const html = `
+        <p><strong>Total Patients Admitted:</strong> ${s.total_patients}</p>
+        <p><strong>Incubators:</strong> ${s.incubators_in_use} / 10</p>
+        <p><strong>Cards:</strong> ${s.cards_in_use} / 8</p>
+        <p><strong>Warmer In Use:</strong> ${s.warmer_in_use ? 'Yes' : 'No'}</p>
+      `;
+      document.getElementById('stats-area').innerHTML = html;
+    })
+    .catch(error => {
+      console.error('Error fetching stats:', error);
+    });
+})();
+  </script>
+</body>
+</html>

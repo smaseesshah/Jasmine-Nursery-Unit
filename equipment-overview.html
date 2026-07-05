@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Equipment Overview - JASMINE NURSERY UNIT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header -->
+  <table class="header" width="100%">
+    <tr>
+      <td align="left">
+<a href="index.html">
+  <img src="logo.png" alt="Logo" width="110" height="100" style="cursor: pointer;"> 
+</a>
+
+      </td>
+      <td align="center">
+        <h1>JASMINE NURSERY UNIT</h1>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <div class="container fade-in">
+    <h2 class="text-center mb-1">Equipment Overview</h2>
+
+    <div class="text-center mb-1">
+      <label for="filter">Filter by Type:</label>
+      <select id="filter">
+        <option value="">All</option>
+        <option value="incubator">Incubator</option>
+        <option value="card">Card</option>
+        <option value="warmer">Warmer</option>
+      </select>
+    </div>
+
+    <table width="100%" border="1" class="equipment-table">
+      <thead>
+        <tr>
+          <th>Equipment Code</th>
+          <th>Type</th>
+          <th>Patient ID</th>
+          <th>Parent Name</th>
+        </tr>
+      </thead>
+      <tbody id="equipment-body">
+        <!-- Rows injected by JavaScript -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <table class="footer" width="100%">
+    <tr>
+      <td></td>
+      <td align="center">
+        <p>JASMINE NURSERY UNIT <span id="today-date"></span></p>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <script>
+  // Set today's date
+  (function(){
+    var d = new Date();
+    var opts = { year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('today-date').innerHTML =
+      d.toLocaleDateString('en-GB', opts);
+  })();
+
+  // Fetch equipment from PHP
+(function() {
+  function loadEquipment(filterType = '') {
+    fetch(`fetch-equipment.php?type=${filterType}`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(equipmentList => {
+        const tableBody = document.getElementById('equipment-body');
+        tableBody.innerHTML = '';
+        if (equipmentList.length === 0) {
+          tableBody.innerHTML = '<tr><td colspan="4" align="center">No equipment in use.</td></tr>';
+        } else {
+          equipmentList.forEach(equipment => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${equipment.code}</td>
+              <td>${equipment.type}</td>
+              <td>${equipment.patient_id}</td>
+              <td>${equipment.parent_name}</td>
+            `;
+            row.style.cursor = 'pointer';
+            row.addEventListener('click', () => {
+              window.location = `profile.html?patient_id=${equipment.patient_id}`;
+            });
+            tableBody.appendChild(row);
+          });
+        }
+      })
+      .catch(error => {
+        console.error('Error loading equipment:', error);
+        const tableBody = document.getElementById('equipment-body');
+        tableBody.innerHTML = '<tr><td colspan="4" align="center">Failed to load equipment.</td></tr>';
+      });
+  }
+
+  loadEquipment();
+
+  const filterDropdown = document.getElementById('filter');
+  if (filterDropdown) {
+    filterDropdown.addEventListener('change', function() {
+      loadEquipment(this.value);
+    });
+  }
+})();
+  </script>
+</body>
+</html>

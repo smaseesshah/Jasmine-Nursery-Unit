@@ -1,0 +1,124 @@
+<!-- edit-patient.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Edit Patient - JASMINE NURSERY UNIT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header -->
+  <table class="header" width="100%">
+    <tr>
+      <td align="left">
+<a href="index.html">
+  <img src="logo.png" alt="Logo" width="110" height="100" style="cursor: pointer;"> 
+</a>
+      </td>
+      <td align="center">
+        <h1>JASMINE NURSERY UNIT</h1>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <div class="container fade-in">
+    <h2 class="text-center mb-1">Edit Patient</h2>
+    <form id="edit-form" action="update-patient.php" method="post">
+      <!-- hidden patient_id -->
+      <input type="hidden" name="patient_id" id="patient_id">
+
+      <label for="parent_name">Parent/Guardian Name</label>
+      <input type="text" id="parent_name" name="parent_name" required>
+
+      <label for="contact_number">Contact Number</label>
+      <input type="text" id="contact_number" name="contact_number" required>
+
+      <label for="dob">Date of Birth</label>
+      <input type="date" id="dob" name="dob" required>
+
+      <label for="sex">Sex</label>
+      <select id="sex" name="sex" required>
+        <option value="">-- Select --</option>
+        <option value="M">M</option>
+        <option value="F">F</option>
+      </select>
+
+      <label for="weight">Weight (kg)</label>
+      <input type="number" id="weight" name="weight" step="0.01" required>
+
+      <label for="dr_name">Doctor Name</label>
+      <input type="text" id="dr_name" name="dr_name" required>
+
+      <label for="ward_no">Ward Number</label>
+      <input type="text" id="ward_no" name="ward_no" required>
+
+      <fieldset>
+        <legend>Equipment Needed</legend>
+        <input type="checkbox" id="equip_inc" name="equipment[]" value="incubator">
+        <label for="equip_inc">Incubator</label><br>
+        <input type="checkbox" id="equip_card" name="equipment[]" value="card">
+        <label for="equip_card">Card</label><br>
+        <input type="checkbox" id="equip_warm" name="equipment[]" value="warmer">
+        <label for="equip_warm">Warmer</label>
+      </fieldset>
+
+      <label for="notes">Additional Notes</label>
+      <textarea id="notes" name="additional_info" rows="4"></textarea>
+
+      <div class="text-center">
+        <input type="submit" class="btn" value="Save Changes">
+      </div>
+    </form>
+  </div>
+
+  <!-- Footer -->
+  <table class="footer" width="100%">
+    <tr>
+      <td></td>
+      <td align="center">
+        <p>JASMINE NURSERY UNIT <span id="today-date"></span></p>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <script>
+  (function(){
+    // populate today's date
+    var d = new Date();
+    var opts = { year:'numeric', month:'long', day:'numeric' };
+    document.getElementById('today-date').innerHTML =
+      d.toLocaleDateString('en-GB', opts);
+
+    // get patient_id from URL
+    var params = new URLSearchParams(window.location.search);
+    var pid = params.get('patient_id');
+    document.getElementById('patient_id').value = pid;
+
+    // fetch existing data
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'fetch-patient.php?patient_id=' + pid, true);
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        var p = JSON.parse(xhr.responseText);
+        // fill fields
+        document.getElementById('parent_name').value    = p.parent_name;
+        document.getElementById('contact_number').value = p.contact_number;
+        document.getElementById('dob').value            = p.dob;
+        document.getElementById('sex').value            = p.sex;
+        document.getElementById('weight').value         = p.weight_kg;
+        document.getElementById('dr_name').value        = p.dr_name;
+        document.getElementById('ward_no').value        = p.ward_no;
+        document.getElementById('notes').value          = p.additional_info || '';
+
+        // check equipment boxes
+        if (p.incubator_code) document.getElementById('equip_inc').checked  = true;
+        if (p.card_code)      document.getElementById('equip_card').checked = true;
+        if (p.warmer_code)    document.getElementById('equip_warm').checked = true;
+      }
+    };
+    xhr.send();
+  })();
+  </script>
+</body>
+</html>

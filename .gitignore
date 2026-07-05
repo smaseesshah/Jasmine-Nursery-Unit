@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+*.log
+.env
+*.local
+vendor/
+node_modules/
+exports/
+backups/
+*.sql.gz
+*.dump

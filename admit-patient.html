@@ -1,0 +1,91 @@
+<!-- admit-patient.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admit Patient - JASMINE NURSERY UNIT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header -->
+  <table class="header" width="100%">
+    <tr>
+      <td align="left">
+<a href="index.html">
+  <img src="logo.png" alt="Logo" width="110" height="100" style="cursor: pointer;"> 
+</a>
+      </td>
+      <td align="center">
+        <h1>JASMINE NURSERY UNIT</h1>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <div class="container fade-in">
+    <h2 class="text-center mb-1">Admit New Patient</h2>
+    <form action="submit-admit.php" method="post">
+      <label for="parent_name">Parent/Guardian Name</label>
+      <input type="text" id="parent_name" name="parent_name" required>
+
+      <label for="dob">Date of Birth</label>
+      <input type="date" id="dob" name="dob" required>
+
+      <label for="sex">Sex</label>
+      <select id="sex" name="sex" required>
+        <option value="">-- Select --</option>
+        <option value="M">M</option>
+        <option value="F">F</option>
+      </select>
+
+      <label for="weight">Weight (kg)</label>
+      <input type="number" id="weight" name="weight" step="0.01" required>
+
+      <label for="dr_name">Doctor Name</label>
+      <input type="text" id="dr_name" name="dr_name" required>
+
+      <label for="ward_no">Ward Number</label>
+      <input type="text" id="ward_no" name="ward_no" required>
+
+      <label for="contact_number">Contact Number</label>
+      <input type="text" id="contact_number" name="contact_number" required>
+
+      <fieldset>
+        <legend>Equipment Needed</legend>
+        <input type="checkbox" id="equip_inc" name="equipment[]" value="incubator">
+        <label for="equip_inc">Incubator</label>
+        <input type="checkbox" id="equip_card" name="equipment[]" value="card">
+        <label for="equip_card">Card</label>
+        <input type="checkbox" id="equip_warm" name="equipment[]" value="warmer">
+        <label for="equip_warm">Warmer</label>
+      </fieldset>
+
+      <label for="notes">Additional Notes</label>
+      <textarea id="notes" name="additional_info" rows="4"></textarea>
+
+      <div class="text-center">
+        <input type="submit" class="btn" value="Submit">
+      </div>
+    </form>
+  </div>
+
+  <!-- Footer -->
+  <table class="footer" width="100%">
+    <tr>
+      <td></td>
+      <td align="center">
+        <p>JASMINE NURSERY UNIT <span id="today-date"></span></p>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+
+  <script>
+    // insert today's date in footer
+    (function(){
+      var d = new Date();
+      var opts = { year: 'numeric', month: 'long', day: 'numeric' };
+      document.getElementById('today-date').innerHTML = d.toLocaleDateString('en-GB', opts);
+    })();
+  </script>
+</body>
+</html>
