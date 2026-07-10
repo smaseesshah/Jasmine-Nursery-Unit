@@ -3,16 +3,32 @@
 
 require_once 'db.php';
 
-$pid = isset($_GET['patient_id']) ? (int)$_GET['patient_id'] : 0;
+function e($value): string {
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
 
+// Validate patient_id properly
+if (!isset($_GET['patient_id']) || !ctype_digit($_GET['patient_id'])) {
+    http_response_code(400);
+    die('Invalid patient ID');
+}
+
+$pid = (int) $_GET['patient_id'];
+
+if ($pid <= 0) {
+    http_response_code(400);
+    die('Invalid patient ID');
+}
+
+// Prepared statement to prevent SQL injection
 $sql = "
   SELECT
     p.id,
     p.parent_name,
     p.contact_number,
-    p.dob,                   -- raw YYYY-MM-DD
-    p.admit_date            AS admit_raw,   -- raw DATETIME
-    DATE_FORMAT(p.admit_date, '%d/%m/%Y')    AS admit_date,
+    p.dob,
+    p.admit_date AS admit_raw,
+    DATE_FORMAT(p.admit_date, '%d/%m/%Y') AS admit_date,
     IFNULL(DATE_FORMAT(p.discharge_date, '%d/%m/%Y'), '') AS discharge_date,
     p.sex,
     p.weight_kg,
@@ -26,22 +42,43 @@ $sql = "
   LEFT JOIN equipment ei ON p.incubator_id = ei.eq_id
   LEFT JOIN equipment ec ON p.card_id      = ec.eq_id
   LEFT JOIN equipment ew ON p.warmer_id    = ew.eq_id
-  WHERE p.id = {$pid}
+  WHERE p.id = ?
   LIMIT 1
 ";
 
-$res = mysqli_query($conn, $sql);
-if (! $res || ! $patient = mysqli_fetch_assoc($res)) {
+$stmt = mysqli_prepare($conn, $sql);
+
+if (!$stmt) {
+    http_response_code(500);
+    die('Database error');
+}
+
+mysqli_stmt_bind_param($stmt, "i", $pid);
+mysqli_stmt_execute($stmt);
+
+$res = mysqli_stmt_get_result($stmt);
+
+if (!$res || !($patient = mysqli_fetch_assoc($res))) {
+    mysqli_stmt_close($stmt);
+    mysqli_close($conn);
+    http_response_code(404);
     die('Patient not found');
 }
+
+mysqli_stmt_close($stmt);
 mysqli_close($conn);
 
 // Calculate age at admit date in months & days
-$dob    = new DateTime($patient['dob']);
-$admit  = new DateTime($patient['admit_raw']);
-$diff   = $dob->diff($admit);
-$ageStr = $diff->m . ' month' . ($diff->m == 1 ? '' : 's')
-        . ' ' . $diff->d . ' day' . ($diff->d == 1 ? '' : 's');
+try {
+    $dob   = new DateTime($patient['dob']);
+    $admit = new DateTime($patient['admit_raw']);
+    $diff  = $dob->diff($admit);
+
+    $ageStr = $diff->m . ' month' . ($diff->m == 1 ? '' : 's')
+            . ' ' . $diff->d . ' day' . ($diff->d == 1 ? '' : 's');
+} catch (Exception $e) {
+    $ageStr = 'N/A';
+}
 ?>
 <!DOCTYPE html>
 <html>
@@ -86,41 +123,41 @@ $ageStr = $diff->m . ' month' . ($diff->m == 1 ? '' : 's')
   <table class="slip-form">
     <tr>
       <td class="label">Name (S/O D/O)</td>
-      <td class="field"><?php echo htmlspecialchars($patient['parent_name']); ?></td>
+      <td class="field"><?php echo e($patient['parent_name']); ?></td>
       <td class="label">Mob</td>
-      <td class="field"><?php echo htmlspecialchars($patient['contact_number']); ?></td>
+      <td class="field"><?php echo e($patient['contact_number']); ?></td>
     </tr>
     <tr>
       <td class="label">DOA</td>
-      <td class="field"><?php echo $patient['admit_date']; ?></td>
+      <td class="field"><?php echo e($patient['admit_date']); ?></td>
       <td class="label">NICU/Ward No</td>
-      <td class="field"><?php echo htmlspecialchars($patient['ward_no']); ?></td>
+      <td class="field"><?php echo e($patient['ward_no']); ?></td>
     </tr>
     <tr>
       <td class="label">Age</td>
-      <td class="field"><?php echo $ageStr; ?></td>
+      <td class="field"><?php echo e($ageStr); ?></td>
       <td class="label">Sex</td>
-      <td class="field"><?php echo $patient['sex']; ?></td>
+      <td class="field"><?php echo e($patient['sex']); ?></td>
     </tr>
     <tr>
       <td class="label">Dr Name</td>
-      <td class="field"><?php echo htmlspecialchars($patient['dr_name']); ?></td>
+      <td class="field"><?php echo e($patient['dr_name']); ?></td>
       <td class="label">Date</td>
-      <td class="field"><?php echo date('d/m/Y'); ?></td>
+      <td class="field"><?php echo e(date('d/m/Y')); ?></td>
     </tr>
     <tr>
       <td class="label">Weight (kg)</td>
-      <td class="field"><?php echo $patient['weight_kg']; ?></td>
+      <td class="field"><?php echo e($patient['weight_kg']); ?></td>
       <td class="label">Equipment</td>
       <td class="field">
-        Inc: <?php echo $patient['incubator_code'] ?: 'null'; ?><br>
-        Card: <?php echo $patient['card_code'] ?: 'null'; ?><br>
-        Warm: <?php echo $patient['warmer_code'] ?: 'null'; ?>
+        Inc: <?php echo e($patient['incubator_code'] ?: 'N/A'); ?><br>
+        Card: <?php echo e($patient['card_code'] ?: 'N/A'); ?><br>
+        Warm: <?php echo e($patient['warmer_code'] ?: 'N/A'); ?>
       </td>
     </tr>
   </table>
 
-  <!-- Treatment & Advice Table (25 rows) -->
+  <!-- Treatment & Advice Table -->
   <table class="treatment-table">
     <tr>
       <th rowspan="2">Date Rx<br>Started</th>
